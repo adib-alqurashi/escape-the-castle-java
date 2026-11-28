@@ -14,8 +14,7 @@ The game is implemented as a modular Java console application. `CastleGame` load
 | `SimpleList<Connection>` | Stores undirected doors and lock state | One connection represents both directions |
 | `SimpleList<Item>` | Stores item definitions and the inventory | Supports arbitrary item IDs and castle sizes |
 | `SimpleList<Action>` | Stores successful actions for undo | Front insertion provides stack behavior without `Stack` |
-| `LeaderBoard` records | Stores escaped players and scores | Allows duplicate names and sorted display |
-| `SimpleQueue<T>` | Provides first-in, first-out support | Supports the optional graph-search hint extension |
+| `LeaderBoard` records | Stores escaped players and scores | Allows duplicate names; records are kept sorted on insertion |
 
 ## 3. Complexity Analysis
 
@@ -30,8 +29,8 @@ Let R be rooms, C connections, I items, M missions, A actions, and P leaderboard
 | Undo | O(1) + O(I) | Remove the newest action and rebuild the inventory |
 | Mission update | O(M) | Check mission IDs in order |
 | Item lookup | O(I) | Sequential unique-ID search |
-| Leaderboard insert | O(1) | Append a record |
-| Leaderboard display | O(P^2) | Simple-list-compatible sorting |
+| Leaderboard insert | O(P) | Find the sorted position and insert the record |
+| Leaderboard display | O(P) | Traverse the sorted records |
 
 ## 4. Code Review
 

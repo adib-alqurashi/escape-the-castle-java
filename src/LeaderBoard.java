@@ -1,9 +1,56 @@
+/**
+ * The records of players who escaped, kept sorted by score (highest first)
+ * and then by name.
+ */
 public class LeaderBoard {
-    public static class Record {String name;int score;Record(String n,int s){name=n;score=s;}}
-    private SimpleList<Record> records=new SimpleList<Record>();
-    public void add(String n,int s){records.add(new Record(n,s));}
-    public void display(){System.out.println("Rank Name Score");for(int i=0;i<records.size();i++)for(int j=i+1;j<records.size();j++){Record a=records.get(i),b=records.get(j);if(b.score>a.score||(b.score==a.score&&b.name.compareTo(a.name)<0)){records.get(i);Record t=a;replace(i,b);replace(j,t);}}int rank=0,prev=Integer.MIN_VALUE;for(int i=0;i<records.size();i++){Record r=records.get(i);if(r.score!=prev)rank=i+1;System.out.println(rank+" "+r.name+" "+r.score);prev=r.score;}}
-    private void replace(int i,Record r){ // list has no set; rebuild via temporary list
-        SimpleList<Record> x=new SimpleList<Record>();for(int k=0;k<records.size();k++)x.add(k==i?r:records.get(k));records=x;
+    private static class Record {
+        private final String name;
+        private final int score;
+
+        Record(String name, int score) {
+            this.name = name;
+            this.score = score;
+        }
+
+        boolean ranksBefore(Record other) {
+            if (score != other.score) {
+                return score > other.score;
+            }
+            return name.compareTo(other.name) < 0;
+        }
+    }
+
+    private final SimpleList<Record> records = new SimpleList<Record>();
+
+    /**
+     * Inserts a record at its sorted position. Equal records keep insertion order.
+     *
+     * @param name  the player name
+     * @param score the number of moves remaining at the escape
+     */
+    public void add(String name, int score) {
+        Record record = new Record(name, score);
+        int position = 0;
+        while (position < records.size() && !record.ranksBefore(records.get(position))) {
+            position++;
+        }
+        records.add(position, record);
+    }
+
+    /**
+     * Prints the leaderboard. Players with equal scores share the same rank.
+     */
+    public void display() {
+        System.out.println("Rank Name Score");
+        int rank = 0;
+        int previousScore = Integer.MIN_VALUE;
+        for (int i = 0; i < records.size(); i++) {
+            Record record = records.get(i);
+            if (record.score != previousScore) {
+                rank = i + 1;
+            }
+            System.out.println(rank + " " + record.name + " " + record.score);
+            previousScore = record.score;
+        }
     }
 }

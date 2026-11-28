@@ -14,14 +14,14 @@
 
 ## Course Context
 
-This repository holds my project for **ICS 202: Data Structures and Algorithms** (Term 261) at King Fahd University of Petroleum and Minerals (KFUPM). The supplied brief does not allow the Java collection classes `ArrayList`, `LinkedList`, `HashMap`, `Stack`, and `TreeMap`, so I wrote my own linked-list and queue classes.
+This repository holds my project for **ICS 202: Data Structures and Algorithms** (Term 261) at King Fahd University of Petroleum and Minerals (KFUPM). The supplied brief does not allow the Java collection classes `ArrayList`, `LinkedList`, `HashMap`, `Stack`, and `TreeMap`, so I wrote my own linked-list class.
 
 ## Team
 
-| Role | Name |
+| Name | GitHub |
 | --- | --- |
-| Member 1 | Adib Alqurashi |
-| Member 2 | ____________________ |
+| Adib Alqurashi | [adib-alqurashi](https://github.com/adib-alqurashi) |
+| Mohamad Morad | [Mohamad-Morad](https://github.com/Mohamad-Morad) |
 
 ## Overview
 
@@ -129,7 +129,6 @@ flowchart LR
 | `SimpleList<Connection>` | Stores the doors and their lock state; one connection serves both directions |
 | `SimpleList<Item>` | Stores the item definitions and the inventory |
 | `SimpleList<Action>` | Stores successful actions for undo; insertion at the front gives stack behavior |
-| `SimpleQueue<T>` | Provides first-in, first-out behavior |
 | `LeaderBoard` records | Stores the escaped players and their scores |
 
 The complexity analysis, the code review, and the test coverage are documented in [docs/DESIGN.md](docs/DESIGN.md).
@@ -147,7 +146,6 @@ escape-the-castle-java/
 │   ├── Action.java                     Recorded action used by undo
 │   ├── LeaderBoard.java
 │   ├── SimpleList.java                 Custom linked list
-│   ├── SimpleQueue.java                Custom queue
 │   ├── InvalidActionException.java
 │   └── InvalidCastleFileException.java
 ├── data/
