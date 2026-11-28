@@ -115,7 +115,7 @@ public class CastleGame {
     private void parseRoom(String[] p) throws InvalidCastleFileException {
         require(p.length == 2 && p[1].length() > 0, "bad ROOM record");
         require(!rooms.containsKey(p[1]), "duplicate room " + p[1]);
-        rooms.put(p[1], new Room(p[1]));
+        rooms.put(p[1], new Room(p[1], rooms.size()));
     }
 
     private void parseRecord(String[] p, SimpleList<String> lockKeys) throws InvalidCastleFileException {
@@ -168,14 +168,14 @@ public class CastleGame {
         while (cursor.hasNext()) {
             Mission mission = cursor.next();
             boolean last = index == missions.size() - 1;
-            if (mission.reach) {
+            if (mission.isReach()) {
                 require(last, "the REACH mission must be the last mission");
-                require(mission.target.equals(exit.name), "the REACH mission must target the exit room");
+                require(mission.getTarget().equals(exit.getName()), "the REACH mission must target the exit room");
             } else {
                 require(!last, "the last mission must be a REACH mission");
-                require(items.containsKey(mission.target), "unknown item in MISSION record: " + mission.target);
-                require(!missionOfItem.containsKey(mission.target), "item " + mission.target + " is in two missions");
-                missionOfItem.put(mission.target, Integer.valueOf(index));
+                require(items.containsKey(mission.getTarget()), "unknown item in MISSION record: " + mission.getTarget());
+                require(!missionOfItem.containsKey(mission.getTarget()), "item " + mission.getTarget() + " is in two missions");
+                missionOfItem.put(mission.getTarget(), Integer.valueOf(index));
             }
             index++;
         }
@@ -210,19 +210,16 @@ public class CastleGame {
         Room target = rooms.get(name);
         Connection door = target == null ? null : current.doorTo(target);
         if (door == null) {
-            throw new InvalidActionException(name + " is not connected to " + current.name + ".");
+            throw new InvalidActionException(name + " is not connected to " + current.getName() + ".");
         }
-        if (door.locked) {
+        if (door.isLocked()) {
             throw new InvalidActionException("The door to " + name + " is locked.");
         }
         if (target == exit && activeMission < missions.size() - 1) {
             throw new InvalidActionException(
-                    "You cannot enter " + exit.name + " before completing all earlier missions.");
+                    "You cannot enter " + exit.getName() + " before completing all earlier missions.");
         }
-        Action action = new Action(Action.MOVE);
-        action.from = current;
-        action.to = target;
-        history.push(action);
+        history.push(Action.move(current));
         current = target;
         cost();
         check();
@@ -239,7 +236,7 @@ public class CastleGame {
             throw new InvalidActionException("The game has ended.");
         }
         Item found = items.get(id);
-        if (found == null || found.roomName == null || !found.roomName.equals(current.name)) {
+        if (found == null || found.getRoomName() == null || !found.getRoomName().equals(current.getName())) {
             throw new InvalidActionException("Item " + id + " is not in this room.");
         }
         Integer index = missionOfItem.get(id);
@@ -247,12 +244,9 @@ public class CastleGame {
             throw new InvalidActionException(
                     "That mission item cannot be collected yet. Current mission: " + missionText());
         }
-        Action action = new Action(Action.COLLECT);
-        action.item = found;
-        action.from = current;
-        found.roomName = null;
+        found.setRoomName(null);
         inventory.add(found);
-        history.push(action);
+        history.push(Action.collect(found, current));
         if (index != null) {
             activeMission++;
         }
@@ -265,10 +259,10 @@ public class CastleGame {
     }
 
     private String describe(Mission mission) {
-        if (mission.reach) {
-            return "Reach the " + mission.target;
+        if (mission.isReach()) {
+            return "Reach the " + mission.getTarget();
         }
-        return "Collect the " + items.get(mission.target).name;
+        return "Collect the " + items.get(mission.getTarget()).getName();
     }
 
     /**
@@ -286,7 +280,7 @@ public class CastleGame {
         SimpleList.Cursor<Item> cursor = inventory.cursor();
         while (cursor.hasNext()) {
             Item candidate = cursor.next();
-            if (candidate.id.equals(id)) {
+            if (candidate.getId().equals(id)) {
                 key = candidate;
             }
         }
@@ -296,20 +290,17 @@ public class CastleGame {
         Room target = rooms.get(roomName);
         Connection door = target == null ? null : current.doorTo(target);
         if (door == null) {
-            throw new InvalidActionException(roomName + " is not connected to " + current.name + ".");
+            throw new InvalidActionException(roomName + " is not connected to " + current.getName() + ".");
         }
-        if (!door.locked) {
+        if (!door.isLocked()) {
             throw new InvalidActionException("That door is already unlocked.");
         }
-        if (!id.equals(door.keyId)) {
+        if (!id.equals(door.getKeyId())) {
             throw new InvalidActionException("Item " + id + " cannot unlock that door.");
         }
-        door.locked = false;
+        door.unlock();
         inventory.remove(key);
-        Action action = new Action(Action.UNLOCK);
-        action.item = key;
-        action.door = door;
-        history.push(action);
+        history.push(Action.unlock(key, door));
         cost();
     }
 
@@ -327,18 +318,19 @@ public class CastleGame {
         if (action == null) {
             throw new InvalidActionException("Nothing to undo.");
         }
-        if (action.type == Action.MOVE) {
-            current = action.from;
-        } else if (action.type == Action.COLLECT) {
-            inventory.remove(action.item);
-            action.item.roomName = action.from.name;
-            Integer index = missionOfItem.get(action.item.id);
+        if (action.getType() == Action.MOVE) {
+            current = action.getFrom();
+        } else if (action.getType() == Action.COLLECT) {
+            Item item = action.getItem();
+            inventory.remove(item);
+            item.setRoomName(action.getFrom().getName());
+            Integer index = missionOfItem.get(item.getId());
             if (index != null) {
                 activeMission = index.intValue();
             }
         } else {
-            action.door.locked = true;
-            inventory.add(action.item);
+            action.getDoor().lock();
+            inventory.add(action.getItem());
         }
         cost();
     }
@@ -369,7 +361,7 @@ public class CastleGame {
 
     /** Prints the location, moves, inventory, current mission, and connected rooms. */
     public void status() {
-        System.out.println("Location: " + current.name);
+        System.out.println("Location: " + current.getName());
         System.out.println("Moves remaining: " + moves);
         showInventory();
         System.out.println("Current mission: " + missionText());
@@ -377,7 +369,7 @@ public class CastleGame {
         SimpleList.Cursor<Connection> cursor = current.doors();
         while (cursor.hasNext()) {
             Connection door = cursor.next();
-            System.out.println("  - " + door.other(current).name + (door.locked ? " [LOCKED]" : ""));
+            System.out.println("  - " + door.other(current).getName() + (door.isLocked() ? " [LOCKED]" : ""));
         }
     }
 
@@ -385,7 +377,7 @@ public class CastleGame {
         int coins = 0;
         SimpleList.Cursor<Item> cursor = inventory.cursor();
         while (cursor.hasNext()) {
-            if (cursor.next().name.toLowerCase().contains("coin")) {
+            if (cursor.next().getName().toLowerCase().contains("coin")) {
                 coins++;
             }
         }
@@ -435,7 +427,7 @@ public class CastleGame {
     }
 
     public String getLocation() {
-        return current.name;
+        return current.getName();
     }
 
     public String getPlayer() {

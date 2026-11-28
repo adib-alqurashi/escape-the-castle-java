@@ -116,6 +116,18 @@ public class GameTests {
                 g.isWon() && g.getActionsUsed() == 22 && g.getMoves() == 3 && g.getScore() == 3);
 
         g = load(CASTLE);
+        run(g, "m Hall");
+        ByteArrayOutputStream statusOut = new ByteArrayOutputStream();
+        PrintStream console = System.out;
+        System.setOut(new PrintStream(statusOut));
+        g.status();
+        System.setOut(console);
+        check("status in the Hall matches the example in the brief",
+                statusOut.toString().replace("\r", "").equals("Location: Hall\nMoves remaining: 24\nInventory: empty\n"
+                        + "Current mission: Collect the Torch\nConnected rooms:\n  - Entrance\n  - Kitchen\n  - Library\n"
+                        + "  - Workshop [LOCKED]\n  - Gallery\n"));
+
+        g = load(CASTLE);
         check("invalid: move to a room that is not connected", rejected(g, "m Gallery"));
         check("invalid: move to an unknown room", rejected(g, "m Nowhere"));
         run(g, "m Hall");
