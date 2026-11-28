@@ -7,8 +7,6 @@ import java.io.InputStreamReader;
  * The console interface of Escape the Castle.
  */
 public class Main {
-    private static final LeaderBoard LEADERBOARD = new LeaderBoard();
-
     public static void main(String[] args) throws IOException {
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
         while (true) {
@@ -16,46 +14,68 @@ public class Main {
             System.out.println("1. Start a new game");
             System.out.println("2. View leaderboard");
             System.out.println("3. Exit program");
-            String choice = in.readLine();
+            System.out.print("Choice> ");
+            String choice = read(in);
             if (choice == null || "3".equals(choice)) {
                 return;
             } else if ("1".equals(choice)) {
                 startGame(in);
             } else if ("2".equals(choice)) {
-                LEADERBOARD.display();
+                CastleGame.displayLeaderboard();
             } else {
                 System.out.println("Invalid choice.");
             }
         }
     }
 
+    /** Reads one trimmed line, or returns null at the end of the input. */
+    private static String read(BufferedReader in) throws IOException {
+        String line = in.readLine();
+        return line == null ? null : line.trim();
+    }
+
+    private static String readOrEmpty(BufferedReader in) throws IOException {
+        String line = read(in);
+        return line == null ? "" : line;
+    }
+
     private static void startGame(BufferedReader in) throws IOException {
         System.out.print("Enter castle file> ");
-        String path = in.readLine();
-        System.out.print("Enter player name> ");
-        String name = in.readLine();
-        if (path == null || name == null) {
+        String path = read(in);
+        if (path == null) {
             return;
         }
+        CastleGame game;
         try {
-            play(new CastleGame(new File(path), name), in);
+            game = new CastleGame(new File(path), null);
         } catch (InvalidCastleFileException e) {
             System.out.println(e.getMessage());
+            return;
         }
+        System.out.println("Castle loaded successfully: " + game.getRoomCount() + " rooms, "
+                + game.getItemCount() + " items, " + game.getMissionCount() + " missions.");
+        System.out.print("Enter player name> ");
+        String name = read(in);
+        if (name == null) {
+            return;
+        }
+        game.setPlayer(name);
+        play(game, in);
     }
 
     private static void play(CastleGame game, BufferedReader in) throws IOException {
-        System.out.println("Castle loaded successfully.");
         while (!game.isWon() && !game.isLost()) {
             game.status();
-            System.out.println("1 Move");
-            System.out.println("2 Collect");
-            System.out.println("3 Use item");
-            System.out.println("4 Undo");
-            System.out.println("5 View inventory");
-            System.out.println("6 View missions");
-            System.out.println("7 Quit");
-            String choice = in.readLine();
+            System.out.println("Choose an action:");
+            System.out.println("  1. Move to a connected room");
+            System.out.println("  2. Collect an item in this room");
+            System.out.println("  3. Use an item to unlock a connected door");
+            System.out.println("  4. Undo the last successful action");
+            System.out.println("  5. View inventory");
+            System.out.println("  6. View mission progress");
+            System.out.println("  7. Quit this game");
+            System.out.print("Choose an action> ");
+            String choice = read(in);
             if (choice == null || "7".equals(choice)) {
                 return;
             }
@@ -67,8 +87,11 @@ public class Main {
         }
         if (game.isWon()) {
             System.out.println("Congratulations! You escaped the castle.");
+            System.out.println("Missions completed: " + game.getMissionsCompleted() + "/" + game.getMissionCount());
+            System.out.println("Actions used: " + game.getActionsUsed());
+            System.out.println("Moves remaining: " + game.getMoves());
             System.out.println("Score: " + game.getScore());
-            LEADERBOARD.add(game.getPlayer(), game.getScore());
+            CastleGame.addScore(game.getPlayer(), game.getScore());
         } else {
             System.out.println("You ran out of moves. Game over.");
         }
@@ -78,15 +101,15 @@ public class Main {
             throws IOException, InvalidActionException {
         if ("1".equals(choice)) {
             System.out.print("Move to> ");
-            game.move(in.readLine());
+            game.move(readOrEmpty(in));
         } else if ("2".equals(choice)) {
             System.out.print("Item ID> ");
-            game.collect(in.readLine());
+            game.collect(readOrEmpty(in));
         } else if ("3".equals(choice)) {
             System.out.print("Use item> ");
-            String id = in.readLine();
+            String id = readOrEmpty(in);
             System.out.print("Door to> ");
-            game.useItem(id, in.readLine());
+            game.useItem(id, readOrEmpty(in));
         } else if ("4".equals(choice)) {
             game.undo();
         } else if ("5".equals(choice)) {

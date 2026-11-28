@@ -14,7 +14,7 @@
 
 ## Course Context
 
-This repository holds my project for **ICS 202: Data Structures and Algorithms** (Term 261) at King Fahd University of Petroleum and Minerals (KFUPM). The supplied brief does not allow the Java collection classes `ArrayList`, `LinkedList`, `HashMap`, `Stack`, and `TreeMap`, so I wrote my own linked-list class.
+This repository holds my project for **ICS 202: Data Structures and Algorithms** (Term 261) at King Fahd University of Petroleum and Minerals (KFUPM). The supplied brief does not allow the Java collection classes `ArrayList`, `LinkedList`, `HashMap`, `Stack`, and `TreeMap`, so I wrote my own linked list, stack, and hash table classes.
 
 ## Team
 
@@ -78,11 +78,11 @@ Rules enforced by the game:
 - Mission items must be collected in the order listed in the castle file.
 - The Exit cannot be entered before all earlier missions are completed.
 - A key opens only the door it is assigned to, and it is consumed when used.
-- The game is lost when the moves reach zero before the escape. The score of a win is the number of moves remaining.
+- The game is lost when the moves reach zero before the escape. The score of a win is the number of moves remaining plus 10 points for each collected coin.
 
 ## Castle File Format
 
-The castle is described by one record per line. Empty lines and lines starting with `#` are ignored.
+The castle is described by one record per line. Empty lines and lines starting with `#` are ignored. The records may appear in any order.
 
 | Record | Format | Meaning |
 | --- | --- | --- |
@@ -125,13 +125,21 @@ flowchart LR
 
 | Structure | Role |
 | --- | --- |
-| `SimpleList<Room>` | Stores the rooms |
-| `SimpleList<Connection>` | Stores the doors and their lock state; one connection serves both directions |
-| `SimpleList<Item>` | Stores the item definitions and the inventory |
-| `SimpleList<Action>` | Stores successful actions for undo; insertion at the front gives stack behavior |
-| `LeaderBoard` records | Stores the escaped players and their scores |
+| `SimpleHashMap<V>` | Rooms by name, items by identifier, and the mission index of each mission item; expected constant-time lookup |
+| Adjacency lists (`Room` with its list of `Connection` doors) | The castle graph; one door object is shared by both rooms, so the lock state exists once |
+| `SimpleStack<T>` | Action history for undo; the newest action is undone first |
+| `SimpleList<T>` | Inventory, missions, and the sorted leaderboard records |
 
-The complexity analysis, the code review, and the test coverage are documented in [docs/DESIGN.md](docs/DESIGN.md).
+The complexity analysis, the code review, and the test runs are documented in [docs/DESIGN.md](docs/DESIGN.md) and in the report [docs/ICS202_Escape_the_Castle_Report.pdf](docs/ICS202_Escape_the_Castle_Report.pdf).
+
+## Testing
+
+```bash
+javac -d out src/*.java test/GameTests.java
+java -cp out GameTests
+```
+
+`GameTests` runs automated checks of the rules in the project brief: the shortest escape, the playthrough with undo, every kind of invalid action, undo of each action type, the endings, the coin bonus, the leaderboard order, malformed castle files, a second castle, and bad input. `data/castle_alt.txt` is a second castle in the same format that the tests use.
 
 ## Project Structure
 
@@ -139,32 +147,46 @@ The complexity analysis, the code review, and the test coverage are documented i
 escape-the-castle-java/
 ├── src/
 │   ├── Main.java                       Menu and player interaction
-│   ├── CastleGame.java                 Loading, rules, undo, and game state
-│   ├── Room.java
-│   ├── Connection.java
+│   ├── CastleGame.java                 Loading, rules, undo, score, and game state
+│   ├── Room.java                       A room with its list of doors
+│   ├── Connection.java                 A door between two rooms
 │   ├── Item.java
+│   ├── Mission.java
 │   ├── Action.java                     Recorded action used by undo
 │   ├── LeaderBoard.java
 │   ├── SimpleList.java                 Custom linked list
+│   ├── SimpleStack.java                Custom stack
+│   ├── SimpleHashMap.java              Custom hash table
 │   ├── InvalidActionException.java
 │   └── InvalidCastleFileException.java
+├── test/
+│   └── GameTests.java
 ├── data/
-│   └── castle.txt
+│   ├── castle.txt
+│   └── castle_alt.txt
 ├── docs/
 │   ├── DESIGN.md
-│   └── ICS202_Escape_the_Castle_Report.docx
+│   └── ICS202_Escape_the_Castle_Report.pdf
 └── README.md
 ```
 
 ## Example Run
 
-On the included castle, a run that completes the missions in order, using 20 of the 25 moves, ends as follows:
+On the included castle, a run that completes the missions in order, with one undo, ends as follows:
 
 ```text
 Congratulations! You escaped the castle.
-Score: 5
+Missions completed: 5/5
+Actions used: 22
+Moves remaining: 3
+Score: 3
+```
+
+The leaderboard then shows:
+
+```text
 Rank Name Score
-1 Adib 5
+1 Sara 3
 ```
 
 ## Author

@@ -1,0 +1,27 @@
+# A second castle in the same format, used to test that nothing is hard-coded.
+ROOM, Gate
+ROOM, Yard
+ROOM, Barn
+ROOM, Tower
+ROOM, Chapel
+ROOM, Vault
+ROOM, Dungeon
+ROOM, Outside
+CONNECT, Gate, Yard
+CONNECT, Yard, Barn
+CONNECT, Yard, Tower
+CONNECT, Yard, Outside
+CONNECT, Yard, Dungeon, Y1
+CONNECT, Tower, Chapel
+CONNECT, Chapel, Vault
+ITEM, A1, Amulet, Barn
+ITEM, Y1, Yellow key, Chapel
+ITEM, G1, Gold coin, Vault
+ITEM, D1, Dagger, Dungeon
+MISSION, COLLECT, A1
+MISSION, COLLECT, Y1
+MISSION, COLLECT, D1
+MISSION, REACH, Outside
+START, Gate
+MOVES, 30
+EXIT, Outside

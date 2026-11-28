@@ -1,60 +1,40 @@
 # Design Documentation
 
-This document summarizes my project report (`ICS202_Escape_the_Castle_Report.docx`).
+This document summarizes the project report (`ICS202_Escape_the_Castle_Report.pdf`).
 
 ## 1. Design Overview
 
-The game is implemented as a modular Java console application. `CastleGame` loads rooms, bidirectional connections, locked doors, items, missions, the starting room, the exit room, and the move budget from a text file. `Main` handles the program menu and player interaction. The game supports movement, item collection, door unlocking, mission progression, undo, status views, game endings, and a leaderboard.
+The game is a modular Java console application. `CastleGame` loads rooms, bidirectional connections, locked doors, items, missions, the starting room, the exit room, and the move budget from a text file, and enforces every rule. `Main` handles the program menu and player interaction. `LeaderBoard` keeps the scores of the players who escaped.
 
 ## 2. Data Structures and Justification
 
-| Structure | Role | Justification |
+| Structure | Stores | Why it was chosen |
 | --- | --- | --- |
-| `SimpleList<Room>` | Stores rooms and supports lookup | Custom course-level linked list; avoids prohibited Java collections |
-| `SimpleList<Connection>` | Stores undirected doors and lock state | One connection represents both directions |
-| `SimpleList<Item>` | Stores item definitions and the inventory | Supports arbitrary item IDs and castle sizes |
-| `SimpleList<Action>` | Stores successful actions for undo | Front insertion provides stack behavior without `Stack` |
-| `LeaderBoard` records | Stores escaped players and scores | Allows duplicate names; records are kept sorted on insertion |
+| `SimpleHashMap<V>` | Rooms by name, items by identifier, mission index of each mission item | Every command looks up a room or an item by text; expected O(1) instead of an O(R) or O(I) scan |
+| Adjacency lists (`Room` with its `Connection` doors) | The castle graph | The castle is sparse; a door is found in O(d), and one shared door object keeps a single lock state |
+| `SimpleStack<T>` | Successful actions, newest on top | Undo is last-in, first-out; push and pop are O(1) |
+| `SimpleList<T>` | Inventory, missions, sorted leaderboard records | Unknown sizes, O(1) append with a tail pointer, and forward traversal through a cursor |
 
 ## 3. Complexity Analysis
 
-Let R be rooms, C connections, I items, M missions, A actions, and P leaderboard records.
+Let R be rooms, C doors, I items, M missions, P leaderboard records, and d the number of doors of one room.
 
 | Operation | Complexity | Explanation |
 | --- | --- | --- |
-| Castle loading | O(R + C + I + M) | Each file record is parsed once; validation uses custom-list searches |
-| Move | O(R + C) | Find the destination and the connection |
-| Collect | O(I + M) | Find the item and the mission, then update the state |
-| Use item | O(I + R + C) | Find the inventory item, the room, and the door |
-| Undo | O(1) + O(I) | Remove the newest action and rebuild the inventory |
-| Mission update | O(M) | Check mission IDs in order |
-| Item lookup | O(I) | Sequential unique-ID search |
-| Leaderboard insert | O(P) | Find the sorted position and insert the record |
-| Leaderboard display | O(P) | Traverse the sorted records |
+| Castle loading | O(R + C*d + I + M) expected | Each record is parsed once; duplicate-door checks scan one room's doors |
+| Move | O(d) expected | Hash lookup of the room, then a scan of the current room's doors |
+| Collect | O(1) expected | Hash lookups of the item and its mission index, then an append |
+| Use item | O(I + d) | Scan the inventory, find the door, remove the key |
+| Undo | O(1) to O(I) | Pop in O(1); undoing a collection removes the item from the inventory |
+| Mission update | O(1) | Compare the mission index with the active mission index |
+| Item lookup | O(1) expected | Hash table lookup |
+| Leaderboard insert | O(P) | Walk to the sorted position and insert |
+| Leaderboard display | O(P) | One pass over the sorted list |
 
 ## 4. Code Review
 
-The source was reviewed against the project requirements. The design is separated into model classes, custom data structures, game logic, user interaction, leaderboard handling, and dedicated exceptions. It does not use the prohibited collection classes `ArrayList`, `LinkedList`, `HashMap`, `Stack`, or `TreeMap`. Invalid actions use `InvalidActionException`, and malformed castle files use `InvalidCastleFileException`.
-
-The implementation rejects disconnected movement, locked doors, invalid mission-order collection, missing or incorrect keys, early entry to the Exit, empty undo, invalid menu choices, and malformed configuration records. Undo restores the location, collected items, mission activation, door locks, and consumed keys, while charging the additional move required by the brief.
+Every action is validated before any state changes, so an invalid action never costs a move and is never recorded for undo. Undo costs one move and is not itself recorded. The score is the moves remaining plus 10 points for each collected coin. Malformed castle files and bad input produce clear messages and never crash the program. No class from `java.util` is used.
 
 ## 5. Test Coverage
 
-| Test | Expected result |
-| --- | --- |
-| Successful escape | Reaches the Exit, prints a congratulation message, and adds the score to the leaderboard |
-| Disconnected move | Library to Gallery is rejected without a move |
-| Locked door | Hall to Workshop is rejected before `K1` is used |
-| Mission order | `K1` cannot be collected before `T1` |
-| Missing or wrong key | Invalid item use is rejected |
-| Early Exit | The Exit cannot be entered before earlier missions are finished |
-| Undo unlock | The door relocks and `K1` returns to the inventory |
-| Undo collection | `T1` returns to the Kitchen and its mission becomes active |
-| Empty undo | Nothing to undo; no move is consumed |
-| Out of moves | The game ends with a loss message |
-| Invalid input | Bad menu input does not crash the program |
-| Malformed file | A clear `InvalidCastleFileException` message |
-
-## 6. Submission Contents
-
-The original submission contained the Java source files, `castle.txt`, `README.txt`, and the report.
+`test/GameTests.java` runs automated checks of the project brief. The report contains its output and console transcripts of a successful escape, each kind of invalid action, undo of a collection that completed a mission, running out of moves, and the coin bonus.

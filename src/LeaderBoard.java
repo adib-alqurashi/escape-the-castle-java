@@ -1,6 +1,6 @@
 /**
  * The records of players who escaped, kept sorted by score (highest first)
- * and then by name.
+ * and then by name, so that displaying them needs no sorting.
  */
 public class LeaderBoard {
     private static class Record {
@@ -23,31 +23,40 @@ public class LeaderBoard {
     private final SimpleList<Record> records = new SimpleList<Record>();
 
     /**
-     * Inserts a record at its sorted position. Equal records keep insertion order.
+     * Inserts a record at its sorted position in O(P) time. Equal records keep
+     * their insertion order, and the same name may appear more than once.
      *
      * @param name  the player name
-     * @param score the number of moves remaining at the escape
+     * @param score the score of the player
      */
     public void add(String name, int score) {
         Record record = new Record(name, score);
+        SimpleList.Cursor<Record> cursor = records.cursor();
         int position = 0;
-        while (position < records.size() && !record.ranksBefore(records.get(position))) {
+        while (cursor.hasNext()) {
+            if (record.ranksBefore(cursor.next())) {
+                break;
+            }
             position++;
         }
         records.add(position, record);
     }
 
     /**
-     * Prints the leaderboard. Players with equal scores share the same rank.
+     * Prints the leaderboard in O(P) time. Players with equal scores share the
+     * same rank, and the next rank skips accordingly.
      */
     public void display() {
         System.out.println("Rank Name Score");
+        SimpleList.Cursor<Record> cursor = records.cursor();
         int rank = 0;
+        int position = 0;
         int previousScore = Integer.MIN_VALUE;
-        for (int i = 0; i < records.size(); i++) {
-            Record record = records.get(i);
+        while (cursor.hasNext()) {
+            Record record = cursor.next();
+            position++;
             if (record.score != previousScore) {
-                rank = i + 1;
+                rank = position;
             }
             System.out.println(rank + " " + record.name + " " + record.score);
             previousScore = record.score;
